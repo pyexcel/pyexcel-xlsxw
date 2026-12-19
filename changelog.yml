@@ -4,6 +4,12 @@ releases:
 - changes:
   - action: Fixed
     details:
+    - '#12: Pass constant_memory and default_date_format to XlsxWriter.'
+  date: tbd
+  version: 0.6.2
+- changes:
+  - action: Fixed
+    details:
     - '`#9`: pyexcel-xlsxw 0.6.0 failed to write to a stream'
   date: 10.10.2020
   version: 0.6.1

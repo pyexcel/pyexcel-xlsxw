@@ -5,14 +5,59 @@
 """
 import os
 import datetime
+from io import BytesIO
+from zipfile import ZipFile
 from textwrap import dedent
 from unittest import TestCase
 
 import pyexcel as pe
 from pyexcel_xlsxw import save_data
+from pyexcel_xlsxw.xlsxw import XLSXWriter
 
 
 class TestBugFix(TestCase):
+    def test_writer_options(self):
+        for options, streaming, date_format in (
+            ({}, True, "dd/mm/yy"),
+            (
+                {
+                    "constant_memory": False,
+                    "default_date_format": "yyyy-mm-dd",
+                },
+                False,
+                "yyyy-mm-dd",
+            ),
+        ):
+            stream = BytesIO()
+            writer = XLSXWriter(stream, "xlsx", **options)
+            writer.write({"Data": [["title", datetime.date(2025, 1, 2)]]})
+            writer.close()
+            with ZipFile(stream) as workbook:
+                self.assertEqual(
+                    "xl/sharedStrings.xml" in workbook.namelist(),
+                    not streaming,
+                )
+                self.assertIn(
+                    date_format.encode("ascii"), workbook.read("xl/styles.xml")
+                )
+
+    def test_string_options(self):
+        for enabled in (False, True):
+            stream = BytesIO()
+            options = {}
+            if enabled:
+                options = {
+                    "strings_to_formulas": True,
+                    "strings_to_urls": True,
+                }
+            writer = XLSXWriter(stream, "xlsx", **options)
+            writer.write({"Data": [["=1+1", "https://example.org/"]]})
+            writer.close()
+            with ZipFile(stream) as workbook:
+                sheet = workbook.read("xl/worksheets/sheet1.xml")
+                self.assertEqual(b"<f>1+1</f>" in sheet, enabled)
+                self.assertEqual(b"<hyperlink " in sheet, enabled)
+
     def test_pyexcel_issue_5(self):
         """pyexcel issue #5
 
