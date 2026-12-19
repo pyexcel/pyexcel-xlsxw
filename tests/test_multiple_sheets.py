@@ -45,14 +45,16 @@ class TestAddBooks:
 
     def test_load_a_single_sheet(self):
         b1 = pyexcel.get_book(
-            file_name=self.testfile, sheet_name="Sheet1", library="pyexcel-xls"
+            file_name=self.testfile,
+            sheet_name="Sheet1",
+            library="pyexcel-xlsx",
         )
         assert len(b1.sheet_names()) == 1
         assert b1["Sheet1"].to_array() == self.content["Sheet1"]
 
     def test_load_a_single_sheet2(self):
         b1 = pyexcel.get_book(
-            file_name=self.testfile, sheet_index=1, library="pyexcel-xls"
+            file_name=self.testfile, sheet_index=1, library="pyexcel-xlsx"
         )
         assert len(b1.sheet_names()) == 1
         assert b1["Sheet2"].to_array() == self.content["Sheet2"]

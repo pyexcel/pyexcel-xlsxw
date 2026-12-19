@@ -7,7 +7,7 @@
     :copyright: (c) 2016-2020 by Onni Software Ltd & its contributors
     :license: New BSD License
 """
-from libxlsxwpy import Book
+import xlsxwriter
 from pyexcel_io.plugin_api import IWriter, ISheetWriter
 
 
@@ -25,14 +25,7 @@ class XLSXSheetWriter(ISheetWriter):
         write a row into the file
         """
         for index, cell in enumerate(array):
-            if isinstance(cell, (int, float)):
-                self.xlsx_sheet.write_number(self.current_row, index, cell)
-            elif isinstance(cell, bool):
-                self.xlsx_sheet.write_boolean(self.current_row, index, cell)
-            else:
-                self.xlsx_sheet.write_string(
-                    self.current_row, index, str(cell)
-                )
+            self.xlsx_sheet.write(self.current_row, index, cell)
 
         self.current_row += 1
 
@@ -56,8 +49,8 @@ class XLSXWriter(IWriter):
         """
         Open a file for writing
 
-        Please note that this writer configure xlsxwriter's BookWriter to use
-        constant_memory by default.
+        The workbook uses constant memory by default. Strings remain
+        literal unless formula or URL detection is explicitly enabled.
 
         :param keywords: **default_date_format** control the date time format.
                          **constant_memory** if true, reduces the memory
@@ -65,13 +58,14 @@ class XLSXWriter(IWriter):
                          can be found in `xlsxwriter's documentation
                          <http://xlsxwriter.readthedocs.io/workbook.html>`_
         """
-        if "single_sheet_in_book" in keywords:
-            keywords.pop("single_sheet_in_book")
-        self.xlsx_book = Book()
-        self.xlsx_book.open(file_name)
+        keywords.pop("single_sheet_in_book", None)
+        keywords["constant_memory"] = constant_memory
+        keywords["default_date_format"] = default_date_format
+        keywords.setdefault("strings_to_formulas", False)
+        keywords.setdefault("strings_to_urls", False)
+        self.xlsx_book = xlsxwriter.Workbook(file_name, options=keywords)
 
     def create_sheet(self, name):
-        print(name)
         sheet = self.xlsx_book.add_worksheet(name)
         return XLSXSheetWriter(sheet)
 
